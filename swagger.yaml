@@ -1747,7 +1747,7 @@ paths:
         examples:
           request:
             curl: |
-              curl https://api.openai.com/v1/audio/voice_consents?limit=20 \
+              curl "https://api.openai.com/v1/audio/voice_consents?limit=20" \
                 -H "Authorization: Bearer $OPENAI_API_KEY"
   /audio/voice_consents/{consent_id}:
     get:
@@ -2179,7 +2179,7 @@ paths:
         examples:
           request:
             curl: |
-              curl https://api.openai.com/v1/batches?limit=2 \
+              curl "https://api.openai.com/v1/batches?limit=2" \
                 -H "Authorization: Bearer $OPENAI_API_KEY" \
                 -H "Content-Type: application/json"
             python: |
@@ -10654,8 +10654,37 @@ paths:
       tags:
         - Models
       summary: List models
-      description: Lists the currently available models, and provides basic
-        information about each one such as the owner and availability.
+      description: Lists the models available to your organization.
+      parameters:
+        - name: limit
+          in: query
+          description: Maximum number of models to return. Defaults to 10,000.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+            default: 10000
+        - name: order
+          in: query
+          description: Sort by creation time. Use `desc` for newest first (the default) or
+            `asc` for oldest first. Exact ties are ordered by model ID in the
+            same direction. Keep the same order when continuing.
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: desc
+        - name: after
+          in: query
+          description: >
+            Pass the previous page's last_id to continue when has_more is true.
+            Each request uses the current catalog and permissions. If the model
+            is no longer visible, the request returns a 400 error. Omit after to
+            restart from the beginning.
+          schema:
+            type: string
+            minLength: 1
       responses:
         "200":
           description: OK
@@ -10663,6 +10692,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ListModelsResponse"
+        "400":
+          description: The model listing parameters are invalid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: The API credential does not have permission to list models.
           content:
@@ -10680,7 +10715,8 @@ paths:
               from openai import OpenAI
               client = OpenAI()
 
-              client.models.list()
+              for model in client.models.list():
+                  print(model.id)
             javascript: |-
               import OpenAI from "openai";
 
@@ -10710,6 +10746,9 @@ paths:
           response: |
             {
               "object": "list",
+              "first_id": "gpt-6.3-astra",
+              "last_id": "gpt-6-luna",
+              "has_more": false,
               "data": [
                 {
                   "id": "gpt-6.3-astra",
@@ -11232,7 +11271,7 @@ paths:
         examples:
           request:
             curl: |
-              curl https://api.openai.com/v1/organization/admin_api_keys?after=key_abc&limit=20 \
+              curl "https://api.openai.com/v1/organization/admin_api_keys?after=key_abc&limit=20" \
                 -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
                 -H "Content-Type: application/json"
           response: |
@@ -12667,7 +12706,8 @@ paths:
           request:
             curl: >
               curl
-              https://api.openai.com/v1/organization/groups?limit=20&order=asc \
+              "https://api.openai.com/v1/organization/groups?limit=20&order=asc"
+              \
                 -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
                 -H "Content-Type: application/json"
           response: |
@@ -13389,7 +13429,7 @@ paths:
         examples:
           request:
             curl: |
-              curl https://api.openai.com/v1/organization/groups/group_01J1F8ABCDXYZ/users?limit=20 \
+              curl "https://api.openai.com/v1/organization/groups/group_01J1F8ABCDXYZ/users?limit=20" \
                 -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
                 -H "Content-Type: application/json"
           response: |
@@ -13684,7 +13724,7 @@ paths:
         examples:
           request:
             curl: |
-              curl https://api.openai.com/v1/organization/invites?after=invite-abc&limit=20 \
+              curl "https://api.openai.com/v1/organization/invites?after=invite-abc&limit=20" \
                 -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
                 -H "Content-Type: application/json"
           response: |
@@ -14021,7 +14061,7 @@ paths:
         examples:
           request:
             curl: |
-              curl https://api.openai.com/v1/organization/projects?after=proj_abc&limit=20&include_archived=false \
+              curl "https://api.openai.com/v1/organization/projects?after=proj_abc&limit=20&include_archived=false" \
                 -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
                 -H "Content-Type: application/json"
           response: |
@@ -15346,7 +15386,7 @@ paths:
         examples:
           request:
             curl: |
-              curl https://api.openai.com/v1/organization/projects/proj_abc123/groups?limit=20 \
+              curl "https://api.openai.com/v1/organization/projects/proj_abc123/groups?limit=20" \
                 -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
                 -H "Content-Type: application/json"
           response: |
@@ -16036,7 +16076,7 @@ paths:
         examples:
           request:
             curl: |
-              curl https://api.openai.com/v1/organization/projects/proj_abc/rate_limits?after=rl_xxx&limit=20 \
+              curl "https://api.openai.com/v1/organization/projects/proj_abc/rate_limits?after=rl_xxx&limit=20" \
                 -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
                 -H "Content-Type: application/json"
           response: |
@@ -16208,7 +16248,7 @@ paths:
         examples:
           request:
             curl: |
-              curl https://api.openai.com/v1/organization/projects/proj_abc/service_accounts?after=custom_id&limit=20 \
+              curl "https://api.openai.com/v1/organization/projects/proj_abc/service_accounts?after=custom_id&limit=20" \
                 -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
                 -H "Content-Type: application/json"
           response: |
@@ -16620,7 +16660,7 @@ paths:
         examples:
           request:
             curl: |
-              curl https://api.openai.com/v1/organization/projects/proj_abc/spend_alerts?limit=20&order=asc \
+              curl "https://api.openai.com/v1/organization/projects/proj_abc/spend_alerts?limit=20&order=asc" \
                 -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
                 -H "Content-Type: application/json"
           response: |
@@ -17008,7 +17048,7 @@ paths:
         examples:
           request:
             curl: |
-              curl https://api.openai.com/v1/organization/projects/proj_abc/users?after=user_abc&limit=20 \
+              curl "https://api.openai.com/v1/organization/projects/proj_abc/users?after=user_abc&limit=20" \
                 -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
                 -H "Content-Type: application/json"
           response: |
@@ -17414,7 +17454,7 @@ paths:
         examples:
           request:
             curl: |
-              curl https://api.openai.com/v1/organization/roles?limit=20 \
+              curl "https://api.openai.com/v1/organization/roles?limit=20" \
                 -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
                 -H "Content-Type: application/json"
           response: |
@@ -17782,7 +17822,7 @@ paths:
         examples:
           request:
             curl: |
-              curl https://api.openai.com/v1/organization/spend_alerts?limit=20&order=asc \
+              curl "https://api.openai.com/v1/organization/spend_alerts?limit=20&order=asc" \
                 -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
                 -H "Content-Type: application/json"
           response: |
@@ -19664,7 +19704,7 @@ paths:
         examples:
           request:
             curl: |
-              curl https://api.openai.com/v1/organization/users?after=user_abc&limit=20 \
+              curl "https://api.openai.com/v1/organization/users?after=user_abc&limit=20" \
                 -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
                 -H "Content-Type: application/json"
           response: |
@@ -20659,8 +20699,8 @@ paths:
         examples:
           request:
             curl: >
-              curl https://api.openai.com/v1/projects/proj_abc123/roles?limit=20
-              \
+              curl
+              "https://api.openai.com/v1/projects/proj_abc123/roles?limit=20" \
                 -H "Authorization: Bearer $OPENAI_ADMIN_KEY" \
                 -H "Content-Type: application/json"
           response: >
@@ -21695,36 +21735,25 @@ paths:
   /realtime/client_secrets:
     post:
       summary: Create client secret
-      description: >
-        Create a Realtime client secret with an associated session
-        configuration.
+      description: |
+        Create a Realtime client secret with an associated session configuration.
 
+        Client secrets are short-lived tokens that can be passed to a client app,
+        such as a web frontend or mobile client, which grants access to the Realtime API without
+        leaking your main API key. You can configure a custom TTL for each client secret.
 
-        Client secrets are short-lived tokens that can be passed to a client
-        app,
-
-        such as a web frontend or mobile client, which grants access to the
-        Realtime API without
-
-        leaking your main API key. You can configure a custom TTL for each
-        client secret.
-
-
-        You can also attach session configuration options to the client secret,
-        which will be
-
-        applied to any sessions created using that client secret, but these can
-        also be overridden
-
+        You can also attach session configuration options to the client secret, which will be
+        applied to any sessions created using that client secret, but these can also be overridden
         by the client connection.
 
+        To associate a safety identifier with the client secret, send the optional
+        `OpenAI-Safety-Identifier` header from your server. Use a stable, privacy-preserving
+        value of 128 characters or fewer. The Realtime API binds the identifier to the
+        ephemeral token, so the client doesn't need to send the header when it connects.
 
-        [Learn more about authentication with client secrets over
-        WebRTC](https://developers.openai.com/api/docs/guides/realtime-webrtc).
+        [Learn more about using ephemeral tokens with WebRTC](https://developers.openai.com/api/docs/guides/voice-webrtc?api=realtime#creating-an-ephemeral-token).
 
-
-        Returns the created client secret and the effective session object. The
-        client secret is a string that looks like `ek_1234`.
+        Returns the created client secret and the effective session object. The client secret is a string that looks like `ek_1234`.
       operationId: create-realtime-client-secret
       tags:
         - Realtime
@@ -48336,7 +48365,9 @@ components:
           properties:
             url:
               type: string
-              description: Either a URL of the image or the base64 encoded image data.
+              description: A fully qualified image URL or a Base64 data URL with the image's
+                media type. For a PNG, prefix the Base64 data with
+                `data:image/png;base64,`.
               format: uri
             detail:
               type: string
@@ -50244,13 +50275,27 @@ components:
                 - "null"
               default: false
             max_tokens:
-              description: |
-                The maximum number of [tokens](https://platform.openai.com/tokenizer) that can be generated in the
-                chat completion. This value can be used to control
-                [costs](https://openai.com/api/pricing/) for text generated via API.
+              description: >
+                The maximum number of
+                [tokens](https://platform.openai.com/tokenizer) that can be
+                generated in the
 
-                This value is now deprecated in favor of `max_completion_tokens`, and is
-                not compatible with [o-series models](https://developers.openai.com/api/docs/guides/reasoning).
+                chat completion. This value can be used to control
+
+                [costs](https://openai.com/api/pricing/) for text generated via
+                API.
+
+
+                `max_tokens` is deprecated. [O-series
+                models](https://developers.openai.com/api/docs/guides/reasoning)
+
+                and some other reasoning models reject it. To set a limit,
+                remove
+
+                `max_tokens` and set `max_completion_tokens` to a positive
+                integer.
+
+                The limit includes both visible output and reasoning tokens.
               type:
                 - integer
                 - "null"
@@ -51097,7 +51142,8 @@ components:
             type: string
         expires_after:
           type: object
-          description: Container expiration time in seconds relative to the 'anchor' time.
+          description: The container expires after the specified number of minutes of
+            inactivity.
           properties:
             anchor:
               type: string
@@ -51154,7 +51200,15 @@ components:
       properties:
         input:
           description: |
-            Input text to embed, encoded as a string or array of tokens. To embed multiple inputs in a single request, pass an array of strings or array of token arrays. The input must not exceed the max input tokens for the model (8192 tokens for all embedding models), cannot be an empty string, and any array must be 2048 dimensions or less. [Example Python code](https://cookbook.openai.com/examples/how_to_count_tokens_with_tiktoken) for counting tokens. In addition to the per-input token limit, all embedding models enforce a maximum of 300,000 tokens summed across all inputs in a single request.
+            To [embed one input](https://developers.openai.com/api/docs/guides/embeddings#how-to-get-embeddings),
+            send a nonempty string or a nonempty array of token IDs. For a batch,
+            send 1 to 2,048 inputs. Send strings and token arrays in separate batches.
+            If you split a batch, keep a list of the original input positions for
+            each request. Use the result's `index` to look up the original position
+            in that request's list.
+
+            Limit each input to 8,192 tokens and the sum across all inputs to
+            300,000 tokens per request. See [how to count tokens in Python](https://cookbook.openai.com/examples/how_to_count_tokens_with_tiktoken).
           example: The quick brown fox jumped over the lazy dog
           oneOf:
             - type: string
@@ -60513,9 +60567,18 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Model"
+        first_id:
+          $ref: "#/components/schemas/first_id"
+        last_id:
+          $ref: "#/components/schemas/last_id"
+        has_more:
+          $ref: "#/components/schemas/has_more"
       required:
         - object
         - data
+        - first_id
+        - last_id
+        - has_more
     ListPaginatedFineTuningJobsResponse:
       type: object
       properties:
@@ -62393,6 +62456,7 @@ components:
             - gpt-daybreak-red-latest
             - gpt-5.6-cyber
             - gpt-6-cyber
+            - gpt-6.2-cyber
             - gpt-rosalind-research
             - gpt-6-rosalind
             - gpt-6.2-astra-law
@@ -62900,6 +62964,10 @@ components:
                 like 0.2 will make it more focused and deterministic.
 
                 We generally recommend altering this or `top_p` but not both.
+
+                When creating a response or chat completion, omit `temperature`
+
+                if your model and reasoning effort require the default of `1`.
             - type: "null"
         top_p:
           anyOf:
@@ -62908,21 +62976,19 @@ components:
               maximum: 1
               default: 1
               example: 1
-              description: >
-                An alternative to sampling with temperature, called nucleus
-                sampling,
-
-                where the model considers the results of the tokens with top_p
-                probability
-
-                mass. So 0.1 means only the tokens comprising the top 10%
-                probability mass
-
+              description: |
+                An alternative to sampling with temperature, called nucleus sampling,
+                where the model considers the results of the tokens with top_p probability
+                mass. So 0.1 means only the tokens comprising the top 10% probability mass
                 are considered.
 
-
-                We generally recommend altering this or `temperature` but not
-                both.
+                We generally recommend altering this or `temperature` but not both.
+                The schema lists `1` as the default. When creating a response or
+                chat completion, omit `top_p` to use the default for your model
+                and API. Responses can reject an explicit `1` with reasoning
+                enabled. Chat Completions can reject `0` even with reasoning
+                disabled. See the
+                [reasoning effort examples](https://developers.openai.com/api/docs/guides/reasoning#reasoning-effort).
             - type: "null"
         user:
           type:
@@ -63756,6 +63822,11 @@ components:
         residency:
           $ref: "#/components/schemas/PublicProjectResidency"
           description: The residency configuration for the project.
+        access_programs:
+          $ref: "#/components/schemas/PublicProjectAccessPrograms"
+          description: The project's saved access settings. For the default project and
+            projects where the organization manages Daybreak access, `cyber` is
+            read-only and returns `organization_managed`.
       required:
         - id
         - object
@@ -64660,6 +64731,11 @@ components:
     ProjectUpdateRequest:
       type: object
       properties:
+        access_programs:
+          $ref: "#/components/schemas/UpdateProjectAccessProgramsParam"
+          description: Access settings for an existing project. Omit this field to keep
+            the current settings. Send changes to `external_key_id` in a
+            separate request.
         name:
           anyOf:
             - type: string
@@ -75732,7 +75808,10 @@ components:
         mode:
           $ref: "#/components/schemas/ReasoningModeEnum"
           description: |
-            Controls the reasoning execution mode for the request.
+            Controls the reasoning execution mode for the request. Some models
+            support only `standard`. With those models, omit `reasoning.mode`
+            to use the default. See
+            [reasoning modes](https://developers.openai.com/api/docs/guides/reasoning#reasoning-mode).
 
             When returned on a response, this is the effective execution mode.
         effort:
@@ -75815,25 +75894,22 @@ components:
             - xhigh
             - max
           default: medium
-          description: >
-            Constrains effort on reasoning for reasoning models. Currently
-            supported
+          description: |
+            Controls how much the model reasons. Lower effort can reduce latency and
+            reasoning token use. Supported values and defaults depend on the model
+            and API. Values can include `none`, `minimal`, `low`, `medium`, `high`,
+            `xhigh`, and `max`.
 
-            values are `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, and
-            `max`.
+            The schema lists `medium` as the default. If you omit this field, the
+            model's default can be `none`. If you need `medium`, set it explicitly
+            when supported. A client that inserts `medium` can enable reasoning and
+            cause the API to reject a custom `temperature` or `top_p`.
 
-            Reducing reasoning effort can result in faster responses and fewer
-            tokens
-
-            used on reasoning in a response. Not all reasoning models support
-            every
-
-            value. See the
-
-            [reasoning
-            guide](https://developers.openai.com/api/docs/guides/reasoning)
-
-            for model-specific support.
+            When creating a response, use `reasoning.effort`. In Chat Completions,
+            use `reasoning_effort`. The same model can accept `max` on Responses
+            and reject it on Chat Completions. Chat Completions can reject an
+            explicit `null`. See the
+            [reasoning effort examples](https://developers.openai.com/api/docs/guides/reasoning#reasoning-effort).
         - type: "null"
     ReasoningItem:
       type: object
@@ -76172,7 +76248,7 @@ components:
             - temperature
             - top_p
       example:
-        id: resp_67ccd3a9da748190baa7f1570fe91ac604becb25c45c1d41
+        id: resp_story123
         object: response
         access_programs: null
         created_at: 1741476777
@@ -76182,19 +76258,16 @@ components:
         incomplete_details: null
         instructions: null
         max_output_tokens: null
-        model: gpt-6.3-astra
+        model: gpt-6.2-sol
         output:
           - type: message
-            id: msg_67ccd3acc8d48190a77525dc6de64b4104becb25c45c1d41
+            id: msg_story123
             status: completed
             role: assistant
             content:
               - type: output_text
-                text: The image depicts a scenic landscape with a wooden boardwalk or pathway
-                  leading through lush, green grass under a blue sky with some
-                  clouds. The setting suggests a peaceful natural area, possibly
-                  a park or nature reserve. There are trees and shrubs in the
-                  background.
+                text: The little unicorn tucked the moon behind a cloud and fell asleep under
+                  the stars.
                 annotations: []
                 logprobs: []
         parallel_tool_calls: true
@@ -76213,14 +76286,14 @@ components:
         top_p: 1
         truncation: disabled
         usage:
-          input_tokens: 328
+          input_tokens: 36
           input_tokens_details:
             cached_tokens: 0
             cache_write_tokens: 0
-          output_tokens: 52
+          output_tokens: 16
           output_tokens_details:
             reasoning_tokens: 0
-          total_tokens: 380
+          total_tokens: 52
         tool_usage:
           image_gen:
             input_tokens: 0
@@ -78400,6 +78473,13 @@ components:
         prompt:
           deprecated: true
           $ref: "#/components/schemas/Prompt"
+          description: |
+            You can no longer use a saved prompt to create a response. If the API
+            returns HTTP 400 with `error.code` set to `saved_prompts_deprecated` and
+            `error.param` set to `prompt`, [move the prompt into your application](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+            Remove `prompt`, fill in the template variables, and send `model` and
+            `input` explicitly. Preserve the message roles, instructions, tools, and
+            other settings.
     ResponseQueuedEvent:
       type: object
       title: ResponseQueuedEvent
@@ -88078,10 +88158,13 @@ components:
           description: The URL of the web resource.
         start_index:
           type: integer
-          description: The index of the first character of the URL citation in the message.
+          description: Where the citation starts in this part's `text`. Count Unicode code
+            points from zero.
         end_index:
           type: integer
-          description: The index of the last character of the URL citation in the message.
+          description: The position immediately after the citation in this part's `text`.
+            Count Unicode code points from zero. If the citation ends the part,
+            `end_index` equals the length of `text` in code points.
         title:
           type: string
           description: The title of the web resource.
@@ -92019,8 +92102,7 @@ components:
       required:
         - id
     LiveInitialSessionAudioOutputParam:
-      description: Settings for speech generated by the Live model. Choose the voice
-        before starting the session.
+      description: Choose the voice and output gain before starting the Live session.
       type: object
       properties:
         voice:
@@ -92081,6 +92163,12 @@ components:
                     - yaz
                     - yomna
             - $ref: "#/components/schemas/LiveCustomVoiceParam"
+        gain_db:
+          description: Gain applied to the mixed output before recording and encoding,
+            from -12 to +12 dB. Defaults to 0 dB (unchanged). Negative values
+            lower the volume. Positive values raise it, subject to peak
+            limiting. Cannot change after startup.
+          type: number
       required: []
     LiveClientDelegationParam:
       description: Delegate tasks to your application. The Live session emits
@@ -93693,6 +93781,16 @@ components:
         URI that should appear in the SIP Refer-To header. Supports values like
         `tel:+14155550123` or `sip:agent@example.com`.
       example: tel:+14155550123
+    first_id:
+      anyOf:
+        - type: string
+        - type: "null"
+    last_id:
+      anyOf:
+        - type: string
+        - type: "null"
+    has_more:
+      type: boolean
     CSAMCategoryFlags:
       additionalProperties: false
       properties:
@@ -94081,6 +94179,39 @@ components:
         - GB_STORAGE
         - AE_STORAGE
         - AE_STORAGE_PROCESSING
+    PublicProjectCyberAccess:
+      type: string
+      enum:
+        - standard
+        - daybreak_blue
+        - daybreak_red
+        - organization_managed
+    PublicProjectAccessPrograms:
+      properties:
+        cyber:
+          $ref: "#/components/schemas/PublicProjectCyberAccess"
+          description: Saved project Cyber access, or organization_managed when the
+            organization manages access.
+      type: object
+      required:
+        - cyber
+    ProjectCyberAccessParam:
+      type: string
+      enum:
+        - standard
+        - daybreak_blue
+    UpdateProjectAccessProgramsParam:
+      properties:
+        cyber:
+          $ref: "#/components/schemas/ProjectCyberAccessParam"
+          description: Use `standard` or `daybreak_blue` to disable or enable Daybreak
+            Blue. The API rejects `daybreak_red` and changes to Cyber access on
+            Red projects. Log into the dashboard using SSO or phishing-resistant
+            MFA to change Daybreak Red access.
+      additionalProperties: false
+      type: object
+      required: []
+      description: Project access programs to update. Omitted programs keep their settings.
     ProjectApiKeyStatusFilter:
       type: string
       enum:
@@ -100166,11 +100297,9 @@ components:
           description: Identifier for the ChatKit session.
         object:
           type: string
-          enum:
-            - chatkit.session
+          const: chatkit.session
           description: Type discriminator that is always `chatkit.session`.
           default: chatkit.session
-          x-stainless-const: true
         expires_at:
           type: integer
           format: unixtime
@@ -100282,12 +100411,10 @@ components:
       properties:
         anchor:
           type: string
-          enum:
-            - created_at
+          const: created_at
           description: Base timestamp used to calculate expiration. Currently fixed to
             `created_at`.
           default: created_at
-          x-stainless-const: true
         seconds:
           type: integer
           maximum: 600
@@ -100405,11 +100532,9 @@ components:
       properties:
         type:
           type: string
-          enum:
-            - input_text
+          const: input_text
           description: Type discriminator that is always `input_text`.
           default: input_text
-          x-stainless-const: true
         text:
           type: string
           description: Plain-text content supplied by the user.
@@ -100423,11 +100548,9 @@ components:
       properties:
         type:
           type: string
-          enum:
-            - quoted_text
+          const: quoted_text
           description: Type discriminator that is always `quoted_text`.
           default: quoted_text
-          x-stainless-const: true
         text:
           type: string
           description: Quoted text content.
@@ -100508,11 +100631,9 @@ components:
           description: Identifier of the thread item.
         object:
           type: string
-          enum:
-            - chatkit.thread_item
+          const: chatkit.thread_item
           description: Type discriminator that is always `chatkit.thread_item`.
           default: chatkit.thread_item
-          x-stainless-const: true
         created_at:
           type: integer
           format: unixtime
@@ -100522,10 +100643,8 @@ components:
           description: Identifier of the parent thread.
         type:
           type: string
-          enum:
-            - chatkit.user_message
+          const: chatkit.user_message
           default: chatkit.user_message
-          x-stainless-const: true
         content:
           items:
             oneOf:
@@ -100564,11 +100683,9 @@ components:
       properties:
         type:
           type: string
-          enum:
-            - file
+          const: file
           description: Type discriminator that is always `file`.
           default: file
-          x-stainless-const: true
         filename:
           type: string
           description: Filename referenced by the annotation.
@@ -100582,11 +100699,9 @@ components:
       properties:
         type:
           type: string
-          enum:
-            - file
+          const: file
           description: Type discriminator that is always `file` for this annotation.
           default: file
-          x-stainless-const: true
         source:
           $ref: "#/components/schemas/FileAnnotationSource"
           description: File attachment referenced by the annotation.
@@ -100600,11 +100715,9 @@ components:
       properties:
         type:
           type: string
-          enum:
-            - url
+          const: url
           description: Type discriminator that is always `url`.
           default: url
-          x-stainless-const: true
         url:
           type: string
           format: uri
@@ -100619,11 +100732,9 @@ components:
       properties:
         type:
           type: string
-          enum:
-            - url
+          const: url
           description: Type discriminator that is always `url` for this annotation.
           default: url
-          x-stainless-const: true
         source:
           $ref: "#/components/schemas/UrlAnnotationSource"
           description: URL referenced by the annotation.
@@ -100637,11 +100748,9 @@ components:
       properties:
         type:
           type: string
-          enum:
-            - output_text
+          const: output_text
           description: Type discriminator that is always `output_text`.
           default: output_text
-          x-stainless-const: true
         text:
           type: string
           description: Assistant generated text.
@@ -100669,11 +100778,9 @@ components:
           description: Identifier of the thread item.
         object:
           type: string
-          enum:
-            - chatkit.thread_item
+          const: chatkit.thread_item
           description: Type discriminator that is always `chatkit.thread_item`.
           default: chatkit.thread_item
-          x-stainless-const: true
         created_at:
           type: integer
           format: unixtime
@@ -100683,11 +100790,9 @@ components:
           description: Identifier of the parent thread.
         type:
           type: string
-          enum:
-            - chatkit.assistant_message
+          const: chatkit.assistant_message
           description: Type discriminator that is always `chatkit.assistant_message`.
           default: chatkit.assistant_message
-          x-stainless-const: true
         content:
           items:
             $ref: "#/components/schemas/ResponseOutputText"
@@ -100710,11 +100815,9 @@ components:
           description: Identifier of the thread item.
         object:
           type: string
-          enum:
-            - chatkit.thread_item
+          const: chatkit.thread_item
           description: Type discriminator that is always `chatkit.thread_item`.
           default: chatkit.thread_item
-          x-stainless-const: true
         created_at:
           type: integer
           format: unixtime
@@ -100724,11 +100827,9 @@ components:
           description: Identifier of the parent thread.
         type:
           type: string
-          enum:
-            - chatkit.widget
+          const: chatkit.widget
           description: Type discriminator that is always `chatkit.widget`.
           default: chatkit.widget
-          x-stainless-const: true
         widget:
           type: string
           description: Serialized widget payload rendered in the UI.
@@ -100754,11 +100855,9 @@ components:
           description: Identifier of the thread item.
         object:
           type: string
-          enum:
-            - chatkit.thread_item
+          const: chatkit.thread_item
           description: Type discriminator that is always `chatkit.thread_item`.
           default: chatkit.thread_item
-          x-stainless-const: true
         created_at:
           type: integer
           format: unixtime
@@ -100768,11 +100867,9 @@ components:
           description: Identifier of the parent thread.
         type:
           type: string
-          enum:
-            - chatkit.client_tool_call
+          const: chatkit.client_tool_call
           description: Type discriminator that is always `chatkit.client_tool_call`.
           default: chatkit.client_tool_call
-          x-stainless-const: true
         status:
           $ref: "#/components/schemas/ClientToolCallStatus"
           description: Execution status for the tool call.
@@ -100817,11 +100914,9 @@ components:
           description: Identifier of the thread item.
         object:
           type: string
-          enum:
-            - chatkit.thread_item
+          const: chatkit.thread_item
           description: Type discriminator that is always `chatkit.thread_item`.
           default: chatkit.thread_item
-          x-stainless-const: true
         created_at:
           type: integer
           format: unixtime
@@ -100831,11 +100926,9 @@ components:
           description: Identifier of the parent thread.
         type:
           type: string
-          enum:
-            - chatkit.task
+          const: chatkit.task
           description: Type discriminator that is always `chatkit.task`.
           default: chatkit.task
-          x-stainless-const: true
         task_type:
           $ref: "#/components/schemas/TaskType"
           description: Subtype for the task.
@@ -100893,11 +100986,9 @@ components:
           description: Identifier of the thread item.
         object:
           type: string
-          enum:
-            - chatkit.thread_item
+          const: chatkit.thread_item
           description: Type discriminator that is always `chatkit.thread_item`.
           default: chatkit.thread_item
-          x-stainless-const: true
         created_at:
           type: integer
           format: unixtime
@@ -100907,11 +100998,9 @@ components:
           description: Identifier of the parent thread.
         type:
           type: string
-          enum:
-            - chatkit.task_group
+          const: chatkit.task_group
           description: Type discriminator that is always `chatkit.task_group`.
           default: chatkit.task_group
-          x-stainless-const: true
         tasks:
           items:
             $ref: "#/components/schemas/TaskGroupTask"
@@ -100942,11 +101031,9 @@ components:
       properties:
         object:
           type: string
-          enum:
-            - list
+          const: list
           description: The type of object returned, must be `list`.
           default: list
-          x-stainless-const: true
         data:
           items:
             $ref: "#/components/schemas/ThreadItem"
@@ -100978,11 +101065,9 @@ components:
       properties:
         type:
           type: string
-          enum:
-            - active
+          const: active
           description: Status discriminator that is always `active`.
           default: active
-          x-stainless-const: true
       type: object
       required:
         - type
@@ -100992,11 +101077,9 @@ components:
       properties:
         type:
           type: string
-          enum:
-            - locked
+          const: locked
           description: Status discriminator that is always `locked`.
           default: locked
-          x-stainless-const: true
         reason:
           anyOf:
             - type: string
@@ -101013,11 +101096,9 @@ components:
       properties:
         type:
           type: string
-          enum:
-            - closed
+          const: closed
           description: Status discriminator that is always `closed`.
           default: closed
-          x-stainless-const: true
         reason:
           anyOf:
             - type: string
@@ -101037,11 +101118,9 @@ components:
           description: Identifier of the thread.
         object:
           type: string
-          enum:
-            - chatkit.thread
+          const: chatkit.thread
           description: Type discriminator that is always `chatkit.thread`.
           default: chatkit.thread
-          x-stainless-const: true
         created_at:
           type: integer
           format: unixtime
@@ -101089,11 +101168,9 @@ components:
           description: Identifier of the deleted thread.
         object:
           type: string
-          enum:
-            - chatkit.thread.deleted
+          const: chatkit.thread.deleted
           description: Type discriminator that is always `chatkit.thread.deleted`.
           default: chatkit.thread.deleted
-          x-stainless-const: true
         deleted:
           type: boolean
           description: Indicates that the thread has been deleted.
@@ -101108,11 +101185,9 @@ components:
       properties:
         object:
           type: string
-          enum:
-            - list
+          const: list
           description: The type of object returned, must be `list`.
           default: list
-          x-stainless-const: true
         data:
           items:
             $ref: "#/components/schemas/ThreadResource"
@@ -115313,8 +115388,8 @@ components:
         - $ref: "#/components/schemas/LiveSessionAudioFormatPCMAParam"
     LiveInitialSessionAudioParam:
       description: Startup audio configuration. Only primary WebSockets accept
-        audio.format; WebRTC and SIP negotiate their media format. Voice and
-        format are immutable after startup.
+        audio.format; WebRTC and SIP negotiate their media format. Voice, gain,
+        and format are immutable after startup.
       type: object
       properties:
         format:
@@ -115323,7 +115398,7 @@ components:
             format separately.
           $ref: "#/components/schemas/LiveAudioFormat"
         output:
-          description: The voice used for speech generated by the Live model.
+          description: Voice and gain settings for Live audio output.
           $ref: "#/components/schemas/LiveInitialSessionAudioOutputParam"
       required: []
     LiveSessionCreateParams:
@@ -115368,8 +115443,8 @@ components:
           maxItems: 128
         audio:
           description: Startup audio configuration. Only primary WebSockets accept
-            audio.format; WebRTC and SIP negotiate their media format. Voice and
-            format are immutable after startup.
+            audio.format; WebRTC and SIP negotiate their media format. Voice,
+            gain, and format are immutable after startup.
           $ref: "#/components/schemas/LiveInitialSessionAudioParam"
         delegation:
           anyOf:
@@ -116526,8 +116601,8 @@ components:
           maxItems: 128
         audio:
           description: Startup audio configuration. Only primary WebSockets accept
-            audio.format; WebRTC and SIP negotiate their media format. Voice and
-            format are immutable after startup.
+            audio.format; WebRTC and SIP negotiate their media format. Voice,
+            gain, and format are immutable after startup.
           $ref: "#/components/schemas/LiveInitialSessionAudioParam"
         delegation:
           anyOf:
@@ -117908,6 +117983,11 @@ components:
           description: The cumulative billable duration in whole seconds. When present,
             the active and paused breakdown adds up to this total.
           type: integer
+        video_seconds:
+          description: Cumulative billable video duration in whole seconds. Video overlaps
+            `seconds` and is charged separately. Omitted when video metering
+            does not apply.
+          type: integer
         active_seconds:
           description: The remaining billable seconds attributed to active audio and any
             unused prepaid duration.
@@ -117931,8 +118011,8 @@ components:
       required:
         - usage_ratio
     LiveSessionUsageUpdated:
-      description: Reports cumulative Live audio usage and, when available, the most
-        recent context-window usage. Delegated Responses token usage is reported
+      description: Reports cumulative Live usage and, when available, the most recent
+        context-window usage. Delegated Responses token usage is reported
         separately in response.event events.
       example:
         type: session.usage.updated
@@ -117956,7 +118036,7 @@ components:
           type: string
           const: session.usage.updated
         usage:
-          description: The cumulative Live audio usage so far.
+          description: The cumulative Live usage so far.
           $ref: "#/components/schemas/LiveSessionUsage"
         context_window:
           description: The latest measured Live context-window usage. Omitted when the
@@ -117976,7 +118056,7 @@ components:
             usage_ratio: 0.12
     LiveSessionClosed:
       description: Returned after the Live session finishes finalizing, with the close
-        reason, final session snapshot, and cumulative audio usage. A connection
+        reason, final session snapshot, and cumulative Live usage. A connection
         closing without this event does not confirm successful finalization.
       example:
         type: session.closed
@@ -118041,7 +118121,7 @@ components:
         session:
           $ref: "#/components/schemas/LiveSessionResourceParam"
         usage:
-          description: The final cumulative Live audio usage after session finalization.
+          description: The final cumulative Live usage after session finalization.
           $ref: "#/components/schemas/LiveSessionUsage"
       required:
         - event_id
@@ -119339,7 +119419,10 @@ components:
         mode:
           $ref: "#/components/schemas/BetaReasoningModeEnum"
           description: |
-            Controls the reasoning execution mode for the request.
+            Controls the reasoning execution mode for the request. Some models
+            support only `standard`. With those models, omit `reasoning.mode`
+            to use the default. See
+            [reasoning modes](https://developers.openai.com/api/docs/guides/reasoning#reasoning-mode).
 
             When returned on a response, this is the effective execution mode.
         effort:
@@ -119447,25 +119530,22 @@ components:
             - xhigh
             - max
           default: medium
-          description: >
-            Constrains effort on reasoning for reasoning models. Currently
-            supported
+          description: |
+            Controls how much the model reasons. Lower effort can reduce latency and
+            reasoning token use. Supported values and defaults depend on the model
+            and API. Values can include `none`, `minimal`, `low`, `medium`, `high`,
+            `xhigh`, and `max`.
 
-            values are `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, and
-            `max`.
+            The schema lists `medium` as the default. If you omit this field, the
+            model's default can be `none`. If you need `medium`, set it explicitly
+            when supported. A client that inserts `medium` can enable reasoning and
+            cause the API to reject a custom `temperature` or `top_p`.
 
-            Reducing reasoning effort can result in faster responses and fewer
-            tokens
-
-            used on reasoning in a response. Not all reasoning models support
-            every
-
-            value. See the
-
-            [reasoning
-            guide](https://developers.openai.com/api/docs/guides/reasoning)
-
-            for model-specific support.
+            When creating a response, use `reasoning.effort`. In Chat Completions,
+            use `reasoning_effort`. The same model can accept `max` on Responses
+            and reject it on Chat Completions. Chat Completions can reject an
+            explicit `null`. See the
+            [reasoning effort examples](https://developers.openai.com/api/docs/guides/reasoning#reasoning-effort).
         - type: "null"
     BetaReasoningModeEnum:
       anyOf:
@@ -125192,10 +125272,13 @@ components:
           description: The URL of the web resource.
         start_index:
           type: integer
-          description: The index of the first character of the URL citation in the message.
+          description: Where the citation starts in this part's `text`. Count Unicode code
+            points from zero.
         end_index:
           type: integer
-          description: The index of the last character of the URL citation in the message.
+          description: The position immediately after the citation in this part's `text`.
+            Count Unicode code points from zero. If the citation ends the part,
+            `end_index` equals the length of `text` in code points.
         title:
           type: string
           description: The title of the web resource.
@@ -126241,6 +126324,7 @@ components:
             - gpt-daybreak-red-latest
             - gpt-5.6-cyber
             - gpt-6-cyber
+            - gpt-6.2-cyber
             - gpt-rosalind-research
             - gpt-6-rosalind
             - gpt-6.2-astra-law
@@ -129056,7 +129140,7 @@ components:
             - temperature
             - top_p
       example:
-        id: resp_67ccd3a9da748190baa7f1570fe91ac604becb25c45c1d41
+        id: resp_story123
         object: response
         access_programs: null
         created_at: 1741476777
@@ -129066,19 +129150,16 @@ components:
         incomplete_details: null
         instructions: null
         max_output_tokens: null
-        model: gpt-6.3-astra
+        model: gpt-6.2-sol
         output:
           - type: message
-            id: msg_67ccd3acc8d48190a77525dc6de64b4104becb25c45c1d41
+            id: msg_story123
             status: completed
             role: assistant
             content:
               - type: output_text
-                text: The image depicts a scenic landscape with a wooden boardwalk or pathway
-                  leading through lush, green grass under a blue sky with some
-                  clouds. The setting suggests a peaceful natural area, possibly
-                  a park or nature reserve. There are trees and shrubs in the
-                  background.
+                text: The little unicorn tucked the moon behind a cloud and fell asleep under
+                  the stars.
                 annotations: []
                 logprobs: []
         parallel_tool_calls: true
@@ -129097,14 +129178,14 @@ components:
         top_p: 1
         truncation: disabled
         usage:
-          input_tokens: 328
+          input_tokens: 36
           input_tokens_details:
             cached_tokens: 0
             cache_write_tokens: 0
-          output_tokens: 52
+          output_tokens: 16
           output_tokens_details:
             reasoning_tokens: 0
-          total_tokens: 380
+          total_tokens: 52
         tool_usage:
           image_gen:
             input_tokens: 0
@@ -129679,6 +129760,13 @@ components:
         prompt:
           deprecated: true
           $ref: "#/components/schemas/BetaPrompt"
+          description: |
+            You can no longer use a saved prompt to create a response. If the API
+            returns HTTP 400 with `error.code` set to `saved_prompts_deprecated` and
+            `error.param` set to `prompt`, [move the prompt into your application](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+            Remove `prompt`, fill in the template variables, and send `model` and
+            `input` explicitly. Preserve the message roles, instructions, tools, and
+            other settings.
     BetaPrompt:
       anyOf:
         - type: object
@@ -129781,6 +129869,10 @@ components:
                 like 0.2 will make it more focused and deterministic.
 
                 We generally recommend altering this or `top_p` but not both.
+
+                When creating a response or chat completion, omit `temperature`
+
+                if your model and reasoning effort require the default of `1`.
             - type: "null"
         top_p:
           anyOf:
@@ -129789,21 +129881,19 @@ components:
               maximum: 1
               default: 1
               example: 1
-              description: >
-                An alternative to sampling with temperature, called nucleus
-                sampling,
-
-                where the model considers the results of the tokens with top_p
-                probability
-
-                mass. So 0.1 means only the tokens comprising the top 10%
-                probability mass
-
+              description: |
+                An alternative to sampling with temperature, called nucleus sampling,
+                where the model considers the results of the tokens with top_p probability
+                mass. So 0.1 means only the tokens comprising the top 10% probability mass
                 are considered.
 
-
-                We generally recommend altering this or `temperature` but not
-                both.
+                We generally recommend altering this or `temperature` but not both.
+                The schema lists `1` as the default. When creating a response or
+                chat completion, omit `top_p` to use the default for your model
+                and API. Responses can reject an explicit `1` with reasoning
+                enabled. Chat Completions can reject `0` even with reasoning
+                disabled. See the
+                [reasoning effort examples](https://developers.openai.com/api/docs/guides/reasoning#reasoning-effort).
             - type: "null"
         user:
           type:
